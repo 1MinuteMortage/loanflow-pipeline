@@ -1,53 +1,79 @@
 import React from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import PayPeriodDateSelect from "@/components/loans/PayPeriodDateSelect";
-import HourlyIncomeRequirementsDialog from "@/components/loans/HourlyIncomeRequirementsDialog";
+import VariableIncomeRequirementsDialog from "@/components/loans/VariableIncomeRequirementsDialog";
+import VariableYearInputs from "@/components/loans/VariableYearInputs";
 
 const selectClass =
   "flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring";
 
-export const PAY_PERIODS_PER_YEAR = { weekly: 52, biweekly: 26, semimonthly: 24 };
+const CURRENT_YEAR = new Date().getFullYear();
 
-export function derivePayFrequency(startDate, endDate) {
-  if (!startDate || !endDate) return null;
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-  if (isNaN(start) || isNaN(end)) return null;
-  const diffDays = Math.round((end - start) / (1000 * 60 * 60 * 24));
-  if (diffDays <= 10) return "weekly";
-  if (diffDays <= 17) return "biweekly";
-  return "semimonthly";
+const num = (v) => (v === "" || v == null ? 0 : Number(v) || 0);
+
+const isBlank = (v) => v === "" || v == null;
+
+function variableTotal(source) {
+  const cur = source.variableCurrent || {};
+  const prior = source.variablePrior || {};
+  return (
+    num(cur.income) +
+    num(cur.bonus) +
+    num(cur.overtime) +
+    num(prior.income) +
+    num(prior.bonus) +
+    num(prior.overtime)
+  );
 }
 
-/** Returns { payFrequency, annualIncome, calculatedIncome } for a source object. */
+function yearSubtotal(year) {
+  return num(year?.income) + num(year?.bonus) + num(year?.overtime);
+}
+
+function hasVariableFigures(source) {
+  const cur = source.variableCurrent || {};
+  const prior = source.variablePrior || {};
+  return [cur.income, cur.bonus, cur.overtime, prior.income, prior.bonus, prior.overtime].some(
+    (v) => !isBlank(v)
+  );
+}
+
+/** Returns { annualIncome, calculatedIncome, variableTotalAmount } for a source object. */
 export function calculateSourceIncome(source) {
-  const { incomeType, amountRecent, amountPrior, payPeriodStart, payPeriodEnd, hoursPerPayPeriod, hourlyRate } = source;
-  const payFrequency = incomeType === "hourly" ? derivePayFrequency(payPeriodStart, payPeriodEnd) : null;
-  const annualIncome =
-    incomeType === "hourly"
-      ? payFrequency && hoursPerPayPeriod !== "" && hourlyRate !== ""
-        ? Number(hoursPerPayPeriod) * Number(hourlyRate) * PAY_PERIODS_PER_YEAR[payFrequency]
-        : null
-      : amountRecent !== "" && amountPrior !== ""
-        ? incomeType === "w2"
-          ? (Number(amountRecent) + Number(amountPrior)) / 2
-          : Math.min(Number(amountRecent), Number(amountPrior))
-        : null;
-  const calculatedIncome = annualIncome != null ? Math.round((annualIncome / 12) * 100) / 100 : null;
-  return { payFrequency, annualIncome, calculatedIncome };
+  const { incomeType, amountRecent, amountPrior } = source;
+  let annualIncome = null;
+  let total = null;
+
+  if (incomeType === "variable") {
+    if (hasVariableFigures(source)) {
+      total = variableTotal(source);
+      annualIncome = total / 2;
+    }
+  } else if (incomeType && !isBlank(amountRecent) && !isBlank(amountPrior)) {
+    annualIncome =
+      incomeType === "w2"
+        ? (Number(amountRecent) + Number(amountPrior)) / 2
+        : Math.min(Number(amountRecent), Number(amountPrior));
+  }
+
+  const monthlyBase = incomeType === "variable" ? total : annualIncome;
+  const calculatedIncome =
+    monthlyBase != null
+      ? Math.round((incomeType === "variable" ? monthlyBase / 24 : monthlyBase / 12) * 100) / 100
+      : null;
+
+  return { annualIncome, calculatedIncome, variableTotalAmount: total };
 }
 
 export function validateSource(source, yearRecent, yearPrior) {
   if (!source.incomeType) return "Select an income type.";
-  if (source.incomeType === "hourly") {
-    if (!source.payPeriodStart || !source.payPeriodEnd) return "Enter the start and end dates of the pay period.";
-    const pf = derivePayFrequency(source.payPeriodStart, source.payPeriodEnd);
-    if (!pf) return "Enter valid pay period dates so the system can determine the pay frequency.";
-    if (source.hoursPerPayPeriod === "") return "Enter the hours worked per pay period.";
-    if (source.hourlyRate === "") return "Enter the hourly rate.";
-  } else {
-    if (source.amountRecent === "" || source.amountPrior === "") return `Enter ${yearRecent} and ${yearPrior} income amounts to calculate.`;
+  if (source.incomeType === "variable") {
+    const cur = source.variableCurrent || {};
+    const prior = source.variablePrior || {};
+    if (isBlank(cur.income)) return `Enter the ${cur.year ?? yearRecent} year-to-date income.`;
+    if (isBlank(prior.income)) return `Enter the ${prior.year ?? yearPrior} year-end income.`;
+  } else if (isBlank(source.amountRecent) || isBlank(source.amountPrior)) {
+    return `Enter ${yearRecent} and ${yearPrior} income amounts to calculate.`;
   }
   return "";
 }
@@ -56,10 +82,8 @@ export const EMPTY_SOURCE = {
   incomeType: "",
   amountRecent: "",
   amountPrior: "",
-  payPeriodStart: "",
-  payPeriodEnd: "",
-  hoursPerPayPeriod: "",
-  hourlyRate: "",
+  variableCurrent: { year: CURRENT_YEAR - 1, income: "", bonus: "", overtime: "" },
+  variablePrior: { year: CURRENT_YEAR - 2, income: "", bonus: "", overtime: "" },
 };
 
 export default function IncomeSourceFields({
@@ -71,14 +95,16 @@ export default function IncomeSourceFields({
   checklistLabels,
   onAddChecklistItems,
 }) {
-  const { incomeType, amountRecent, amountPrior, payPeriodStart, payPeriodEnd, hoursPerPayPeriod, hourlyRate } = source;
-  const { payFrequency, annualIncome, calculatedIncome } = calculateSourceIncome(source);
+  const { incomeType, amountRecent, amountPrior, variableCurrent, variablePrior } = source;
+  const { annualIncome, calculatedIncome, variableTotalAmount } = calculateSourceIncome(source);
 
   const update = (patch) => {
     const next = { ...source, ...patch };
-    const calc = calculateSourceIncome(next);
-    onChange({ ...next, ...calc });
+    onChange({ ...next, ...calculateSourceIncome(next) });
   };
+
+  const money = (n) =>
+    Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
     <div className="space-y-3">
@@ -91,57 +117,26 @@ export default function IncomeSourceFields({
           <option value="">Select...</option>
           <option value="w2">W-2</option>
           <option value="1099">1099 / Self-Employed</option>
-          <option value="hourly">Hourly</option>
+          <option value="variable">Variable Income</option>
         </select>
       </div>
 
-      {incomeType === "hourly" && (
+      {incomeType === "variable" && (
         <div className="space-y-3">
-          <div className="grid grid-cols-1 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pay Period Start</Label>
-              <PayPeriodDateSelect value={payPeriodStart} onChange={(v) => update({ payPeriodStart: v })} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pay Period End</Label>
-              <PayPeriodDateSelect value={payPeriodEnd} onChange={(v) => update({ payPeriodEnd: v })} />
-            </div>
-          </div>
-          {payFrequency && (
-            <p className="text-xs text-muted-foreground">
-              Detected pay frequency:{" "}
-              <span className="font-semibold text-foreground">
-                {payFrequency === "semimonthly" ? "Semimonthly (twice/month)" : payFrequency === "biweekly" ? "Biweekly" : "Weekly"}
-              </span>{" "}
-              ({PAY_PERIODS_PER_YEAR[payFrequency]} pay periods/year)
-            </p>
-          )}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Hours Per Pay Period</Label>
-              <Input
-                type="number"
-                value={hoursPerPayPeriod}
-                onChange={(e) => update({ hoursPerPayPeriod: e.target.value })}
-                placeholder="Enter hours"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Hourly Rate</Label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
-                <Input
-                  type="number"
-                  value={hourlyRate}
-                  onChange={(e) => update({ hourlyRate: e.target.value })}
-                  placeholder="Enter rate"
-                  className="pl-7"
-                />
-              </div>
-            </div>
-          </div>
+          <VariableYearInputs
+            heading={`${variableCurrent.year} Year to Date`}
+            hint="Year-to-date figures from the most recent pay stub."
+            value={variableCurrent}
+            onChange={(v) => update({ variableCurrent: v })}
+          />
+          <VariableYearInputs
+            heading={`${variablePrior.year} Year End`}
+            hint="Full-year figures from the final pay stub or W-2."
+            value={variablePrior}
+            onChange={(v) => update({ variablePrior: v })}
+          />
           {onAddChecklistItems && (
-            <HourlyIncomeRequirementsDialog
+            <VariableIncomeRequirementsDialog
               existingLabels={checklistLabels || []}
               onAdd={onAddChecklistItems}
             />
@@ -149,7 +144,7 @@ export default function IncomeSourceFields({
         </div>
       )}
 
-      {incomeType && incomeType !== "hourly" && (
+      {incomeType && incomeType !== "variable" && (
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -186,19 +181,19 @@ export default function IncomeSourceFields({
 
       {calculatedIncome !== null && (
         <div className="rounded-md border border-border bg-muted/40 p-3 text-sm space-y-1">
-          {incomeType === "hourly" ? (
+          {incomeType === "variable" ? (
             <>
               <p className="text-muted-foreground">
-                Pay Period: {payPeriodStart} → {payPeriodEnd} ({payFrequency === "semimonthly" ? "Semimonthly" : payFrequency === "biweekly" ? "Biweekly" : "Weekly"})
+                {variableCurrent.year} Year to Date total: ${money(yearSubtotal(variableCurrent))}
               </p>
               <p className="text-muted-foreground">
-                Gross Per Pay Period = {Number(hoursPerPayPeriod)} hrs × ${Number(hourlyRate).toLocaleString()}/hr = ${(Number(hoursPerPayPeriod) * Number(hourlyRate)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {variablePrior.year} Year End total: ${money(yearSubtotal(variablePrior))}
               </p>
               <p className="text-muted-foreground">
-                Annual Income = ${(Number(hoursPerPayPeriod) * Number(hourlyRate)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} × {PAY_PERIODS_PER_YEAR[payFrequency]} pay periods / yr
+                Total of all figures: ${money(variableTotalAmount)}
               </p>
               <p className="text-muted-foreground">
-                Monthly Qualifying Income = ${annualIncome.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ÷ 12
+                Monthly Qualifying Income = ${money(variableTotalAmount)} ÷ 24
               </p>
             </>
           ) : (
@@ -206,21 +201,20 @@ export default function IncomeSourceFields({
               {incomeType === "w2" ? (
                 <p className="text-muted-foreground">
                   Average Annual Income = (${Number(amountRecent).toLocaleString()} + $
-                  {Number(amountPrior).toLocaleString()}) ÷ 2 = ${annualIncome.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {Number(amountPrior).toLocaleString()}) ÷ 2 = ${money(annualIncome)}
                 </p>
               ) : (
                 <p className="text-muted-foreground">
-                  Conservative Annual Income = lower of ${Number(amountRecent).toLocaleString()} or ${Number(amountPrior).toLocaleString()}
+                  Conservative Annual Income = lower of ${Number(amountRecent).toLocaleString()} or $
+                  {Number(amountPrior).toLocaleString()}
                 </p>
               )}
               <p className="text-muted-foreground">
-                Monthly Qualifying Income = ${annualIncome.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ÷ 12
+                Monthly Qualifying Income = ${money(annualIncome)} ÷ 12
               </p>
             </>
           )}
-          <p className="font-semibold">
-            Monthly Qualifying Income: ${calculatedIncome.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/mo
-          </p>
+          <p className="font-semibold">Monthly Qualifying Income: ${money(calculatedIncome)}/mo</p>
         </div>
       )}
     </div>

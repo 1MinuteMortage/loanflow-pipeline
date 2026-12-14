@@ -1,11 +1,11 @@
-// Fannie Mae documentation and qualification requirements for hourly / variable income
+// Fannie Mae documentation and qualification requirements for variable income
 // (Selling Guide B3-3.1-1, B3-3.1-3, and B3-3.1-5).
 
-export const HOURLY_INCOME_DOCUMENTS = [
+export const VARIABLE_INCOME_DOCUMENTS = [
   {
     label: "Pay Stubs – Most Recent 30 Days (YTD)",
     detail:
-      "Pay stubs covering the most recent 30 days and a full month of earnings, including year-to-date totals, hourly rate, and hours worked each period. If paid monthly, the most recent pay stub.",
+      "Pay stubs covering the most recent 30 days and a full month of earnings, including year-to-date base income, bonus, and overtime totals. If paid monthly, the most recent pay stub.",
   },
   {
     label: "W-2s – Most Recent 2 Years",
@@ -15,7 +15,7 @@ export const HOURLY_INCOME_DOCUMENTS = [
   {
     label: "VOE – Verbal/Written or The Work Number (2 Years)",
     detail:
-      "Verification of employment covering the most recent two years: employer, dates of employment, hourly rate, guaranteed hours, and the likelihood of continued employment.",
+      "Verification of employment covering the most recent two years: employer, dates of employment, pay structure, guaranteed hours, and the likelihood of continued employment.",
   },
   {
     label: "Tax Returns – 2 Years (if applicable)",
@@ -39,8 +39,8 @@ export const HOURLY_INCOME_DOCUMENTS = [
   },
 ];
 
-export const HOURLY_QUALIFYING_INFORMATION = [
-  "Hourly rate and guaranteed hours per week, plus the pay frequency (weekly, biweekly, or semimonthly).",
+export const VARIABLE_QUALIFYING_INFORMATION = [
+  "Year-to-date base income, bonuses, and overtime from the current pay stub, plus the full prior year figures from the final pay stub or W-2.",
   "Two-year employment history with the same employer, or documented continuity in the same line of work.",
   "Average hours worked over the documented period. Variable hours are averaged; declining hours use the most recent lower level.",
   "Year-to-date earnings compared with the same period last year to confirm income is stable and not declining.",

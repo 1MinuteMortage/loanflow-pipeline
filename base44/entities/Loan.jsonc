@@ -131,35 +131,46 @@
           "enum": [
             "w2",
             "1099",
-            "hourly"
+            "variable"
           ]
         },
-        "pay_frequency": {
-          "type": "string",
-          "enum": [
-            "weekly",
-            "biweekly",
-            "semimonthly"
-          ],
-          "description": "Pay frequency for hourly income calculation (derived from pay period dates)"
+        "variable_current": {
+          "type": "object",
+          "properties": {
+            "year": {
+              "type": "number"
+            },
+            "income": {
+              "type": "number",
+              "description": "Year-to-date base income"
+            },
+            "bonus": {
+              "type": "number"
+            },
+            "overtime": {
+              "type": "number"
+            }
+          },
+          "description": "Most recent year-to-date variable income figures (income, bonuses, overtime)"
         },
-        "pay_period_start_date": {
-          "type": "string",
-          "format": "date",
-          "description": "Start date of the pay period (hourly income)"
-        },
-        "pay_period_end_date": {
-          "type": "string",
-          "format": "date",
-          "description": "End date of the pay period (hourly income)"
-        },
-        "hours_per_pay_period": {
-          "type": "number",
-          "description": "Hours worked per pay period (hourly income)"
-        },
-        "hourly_rate": {
-          "type": "number",
-          "description": "Hourly pay rate (hourly income)"
+        "variable_prior": {
+          "type": "object",
+          "properties": {
+            "year": {
+              "type": "number"
+            },
+            "income": {
+              "type": "number",
+              "description": "Full prior year base income"
+            },
+            "bonus": {
+              "type": "number"
+            },
+            "overtime": {
+              "type": "number"
+            }
+          },
+          "description": "Prior full-year variable income figures (income, bonuses, overtime)"
         },
         "year_recent": {
           "type": "number"
@@ -189,35 +200,44 @@
           "enum": [
             "w2",
             "1099",
-            "hourly"
+            "variable"
           ]
         },
-        "secondary_pay_frequency": {
-          "type": "string",
-          "enum": [
-            "weekly",
-            "biweekly",
-            "semimonthly"
-          ],
-          "description": "Pay frequency for secondary hourly income"
+        "secondary_variable_current": {
+          "type": "object",
+          "properties": {
+            "year": {
+              "type": "number"
+            },
+            "income": {
+              "type": "number"
+            },
+            "bonus": {
+              "type": "number"
+            },
+            "overtime": {
+              "type": "number"
+            }
+          },
+          "description": "Most recent year-to-date variable income figures for the additional source"
         },
-        "secondary_pay_period_start_date": {
-          "type": "string",
-          "format": "date",
-          "description": "Start date of the pay period (secondary hourly income)"
-        },
-        "secondary_pay_period_end_date": {
-          "type": "string",
-          "format": "date",
-          "description": "End date of the pay period (secondary hourly income)"
-        },
-        "secondary_hours_per_pay_period": {
-          "type": "number",
-          "description": "Hours worked per pay period (secondary hourly income)"
-        },
-        "secondary_hourly_rate": {
-          "type": "number",
-          "description": "Hourly pay rate (secondary hourly income)"
+        "secondary_variable_prior": {
+          "type": "object",
+          "properties": {
+            "year": {
+              "type": "number"
+            },
+            "income": {
+              "type": "number"
+            },
+            "bonus": {
+              "type": "number"
+            },
+            "overtime": {
+              "type": "number"
+            }
+          },
+          "description": "Prior full-year variable income figures for the additional source"
         },
         "secondary_year_recent": {
           "type": "number"

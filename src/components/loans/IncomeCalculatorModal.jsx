@@ -14,6 +14,24 @@ import IncomeSourceFields, { calculateSourceIncome, validateSource, EMPTY_SOURCE
 import { buildExplanationText, exportExplanationPdf } from "@/lib/income-calculator-utils";
 import { base44 } from "@/api/base44Client";
 
+function mapVariableYear(saved, fallbackYear) {
+  return {
+    year: saved?.year ?? fallbackYear,
+    income: saved?.income != null ? String(saved.income) : "",
+    bonus: saved?.bonus != null ? String(saved.bonus) : "",
+    overtime: saved?.overtime != null ? String(saved.overtime) : "",
+  };
+}
+
+function toVariableYear(value) {
+  return {
+    year: Number(value.year),
+    income: Number(value.income || 0),
+    bonus: Number(value.bonus || 0),
+    overtime: Number(value.overtime || 0),
+  };
+}
+
 export default function IncomeCalculatorModal({
   open,
   onOpenChange,
@@ -38,24 +56,26 @@ export default function IncomeCalculatorModal({
     if (!open) return;
     if (existingCalculation) {
       setPrimarySource({
-        incomeType: existingCalculation.income_type || "",
+        incomeType:
+          existingCalculation.income_type === "hourly"
+            ? "variable"
+            : existingCalculation.income_type || "",
         amountRecent: existingCalculation.year_recent_amount != null ? String(existingCalculation.year_recent_amount) : "",
         amountPrior: existingCalculation.year_prior_amount != null ? String(existingCalculation.year_prior_amount) : "",
-        payPeriodStart: existingCalculation.pay_period_start_date || "",
-        payPeriodEnd: existingCalculation.pay_period_end_date || "",
-        hoursPerPayPeriod: existingCalculation.hours_per_pay_period != null ? String(existingCalculation.hours_per_pay_period) : "",
-        hourlyRate: existingCalculation.hourly_rate != null ? String(existingCalculation.hourly_rate) : "",
+        variableCurrent: mapVariableYear(existingCalculation.variable_current, yearRecent),
+        variablePrior: mapVariableYear(existingCalculation.variable_prior, yearPrior),
       });
       const hasSec = !!existingCalculation.has_secondary_income;
       setHasSecondary(hasSec);
       setSecondarySource({
-        incomeType: existingCalculation.secondary_income_type || "",
+        incomeType:
+          existingCalculation.secondary_income_type === "hourly"
+            ? "variable"
+            : existingCalculation.secondary_income_type || "",
         amountRecent: existingCalculation.secondary_year_recent_amount != null ? String(existingCalculation.secondary_year_recent_amount) : "",
         amountPrior: existingCalculation.secondary_year_prior_amount != null ? String(existingCalculation.secondary_year_prior_amount) : "",
-        payPeriodStart: existingCalculation.secondary_pay_period_start_date || "",
-        payPeriodEnd: existingCalculation.secondary_pay_period_end_date || "",
-        hoursPerPayPeriod: existingCalculation.secondary_hours_per_pay_period != null ? String(existingCalculation.secondary_hours_per_pay_period) : "",
-        hourlyRate: existingCalculation.secondary_hourly_rate != null ? String(existingCalculation.secondary_hourly_rate) : "",
+        variableCurrent: mapVariableYear(existingCalculation.secondary_variable_current, yearRecent),
+        variablePrior: mapVariableYear(existingCalculation.secondary_variable_prior, yearPrior),
       });
       setLoanOfficerName(existingCalculation.loan_officer_name || "");
       setExplanationText(existingCalculation.explanation_text || "");
@@ -81,28 +101,30 @@ export default function IncomeCalculatorModal({
   function buildCalculation() {
     return {
       income_type: primarySource.incomeType,
-      pay_frequency: primarySource.incomeType === "hourly" ? primaryCalc.payFrequency : null,
-      pay_period_start_date: primarySource.incomeType === "hourly" ? primarySource.payPeriodStart : null,
-      pay_period_end_date: primarySource.incomeType === "hourly" ? primarySource.payPeriodEnd : null,
-      hours_per_pay_period: primarySource.incomeType === "hourly" ? Number(primarySource.hoursPerPayPeriod) : null,
-      hourly_rate: primarySource.incomeType === "hourly" ? Number(primarySource.hourlyRate) : null,
-      year_recent: primarySource.incomeType === "hourly" ? null : yearRecent,
-      year_recent_amount: primarySource.incomeType === "hourly" ? null : Number(primarySource.amountRecent),
-      year_prior: primarySource.incomeType === "hourly" ? null : yearPrior,
-      year_prior_amount: primarySource.incomeType === "hourly" ? null : Number(primarySource.amountPrior),
+      variable_current:
+        primarySource.incomeType === "variable" ? toVariableYear(primarySource.variableCurrent) : null,
+      variable_prior:
+        primarySource.incomeType === "variable" ? toVariableYear(primarySource.variablePrior) : null,
+      year_recent: primarySource.incomeType === "variable" ? null : yearRecent,
+      year_recent_amount: primarySource.incomeType === "variable" ? null : Number(primarySource.amountRecent),
+      year_prior: primarySource.incomeType === "variable" ? null : yearPrior,
+      year_prior_amount: primarySource.incomeType === "variable" ? null : Number(primarySource.amountPrior),
       calculated_income: totalMonthly,
       annual_income: totalAnnual,
       has_secondary_income: hasSecondary,
       secondary_income_type: hasSecondary ? secondarySource.incomeType : null,
-      secondary_pay_frequency: hasSecondary && secondarySource.incomeType === "hourly" ? secondaryCalc.payFrequency : null,
-      secondary_pay_period_start_date: hasSecondary && secondarySource.incomeType === "hourly" ? secondarySource.payPeriodStart : null,
-      secondary_pay_period_end_date: hasSecondary && secondarySource.incomeType === "hourly" ? secondarySource.payPeriodEnd : null,
-      secondary_hours_per_pay_period: hasSecondary && secondarySource.incomeType === "hourly" ? Number(secondarySource.hoursPerPayPeriod) : null,
-      secondary_hourly_rate: hasSecondary && secondarySource.incomeType === "hourly" ? Number(secondarySource.hourlyRate) : null,
-      secondary_year_recent: hasSecondary && secondarySource.incomeType !== "hourly" ? yearRecent : null,
-      secondary_year_recent_amount: hasSecondary && secondarySource.incomeType !== "hourly" ? Number(secondarySource.amountRecent) : null,
-      secondary_year_prior: hasSecondary && secondarySource.incomeType !== "hourly" ? yearPrior : null,
-      secondary_year_prior_amount: hasSecondary && secondarySource.incomeType !== "hourly" ? Number(secondarySource.amountPrior) : null,
+      secondary_variable_current:
+        hasSecondary && secondarySource.incomeType === "variable"
+          ? toVariableYear(secondarySource.variableCurrent)
+          : null,
+      secondary_variable_prior:
+        hasSecondary && secondarySource.incomeType === "variable"
+          ? toVariableYear(secondarySource.variablePrior)
+          : null,
+      secondary_year_recent: hasSecondary && secondarySource.incomeType !== "variable" ? yearRecent : null,
+      secondary_year_recent_amount: hasSecondary && secondarySource.incomeType !== "variable" ? Number(secondarySource.amountRecent) : null,
+      secondary_year_prior: hasSecondary && secondarySource.incomeType !== "variable" ? yearPrior : null,
+      secondary_year_prior_amount: hasSecondary && secondarySource.incomeType !== "variable" ? Number(secondarySource.amountPrior) : null,
       secondary_calculated_income: hasSecondary ? secondaryCalc.calculatedIncome : null,
       secondary_annual_income: hasSecondary ? secondaryCalc.annualIncome : null,
       override_amount: null,
@@ -160,7 +182,7 @@ export default function IncomeCalculatorModal({
         <DialogHeader>
           <DialogTitle>Calculate Income</DialogTitle>
           <DialogDescription>
-            Determine the preliminary qualifying income using two years of source income figures. W-2 income averages both years; 1099 income uses the lower of the two years.
+            Determine the preliminary qualifying income using two years of source income figures. W-2 income averages both years, 1099 income uses the lower of the two years, and variable income adds the current year-to-date and prior year income, bonuses, and overtime together and divides the total by 24.
           </DialogDescription>
         </DialogHeader>
 

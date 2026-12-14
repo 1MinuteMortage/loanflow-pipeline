@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -8,15 +7,16 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { FileText } from "lucide-react";
-import { HOURLY_INCOME_DOCUMENTS, HOURLY_QUALIFYING_INFORMATION } from "@/lib/hourly-income-requirements";
+import { VARIABLE_INCOME_DOCUMENTS, VARIABLE_QUALIFYING_INFORMATION } from "@/lib/variable-income-requirements";
 
-export default function HourlyIncomeRequirementsDialog({ existingLabels = [], onAdd }) {
+export default function VariableIncomeRequirementsDialog({ existingLabels = [], onAdd }) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState("");
   const [added, setAdded] = useState(false);
 
-  const labels = HOURLY_INCOME_DOCUMENTS.map((d) => d.label);
+  const labels = VARIABLE_INCOME_DOCUMENTS.map((d) => d.label);
 
   function handleOpenChange(next) {
     setOpen(next);
@@ -45,15 +45,15 @@ export default function HourlyIncomeRequirementsDialog({ existingLabels = [], on
         onClick={() => handleOpenChange(true)}
         className="w-full justify-start gap-2 text-xs"
       >
-        <FileText /> Hourly Income Requirements
+        <FileText /> Variable Income Requirements
       </Button>
 
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-[620px] max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Hourly &amp; Variable Income Requirements</DialogTitle>
+            <DialogTitle>Variable Income Requirements</DialogTitle>
             <DialogDescription>
-              What a Fannie Mae underwriter reviews before variable hourly income can be used to qualify the
+              What a Fannie Mae underwriter reviews before variable income can be used to qualify the
               borrower.
             </DialogDescription>
           </DialogHeader>
@@ -64,7 +64,7 @@ export default function HourlyIncomeRequirementsDialog({ existingLabels = [], on
                 Documents Required
               </p>
               <ul className="space-y-2.5">
-                {HOURLY_INCOME_DOCUMENTS.map((doc) => (
+                {VARIABLE_INCOME_DOCUMENTS.map((doc) => (
                   <li key={doc.label} className="rounded-md border border-border p-2.5">
                     <p className="text-sm font-medium text-foreground">{doc.label}</p>
                     <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{doc.detail}</p>
@@ -78,7 +78,7 @@ export default function HourlyIncomeRequirementsDialog({ existingLabels = [], on
                 Information Needed to Qualify
               </p>
               <ul className="space-y-1.5 list-disc pl-4">
-                {HOURLY_QUALIFYING_INFORMATION.map((item) => (
+                {VARIABLE_QUALIFYING_INFORMATION.map((item) => (
                   <li key={item} className="text-xs text-muted-foreground leading-relaxed">
                     {item}
                   </li>
