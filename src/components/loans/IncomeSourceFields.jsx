@@ -1,6 +1,7 @@
 import React from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import PayPeriodDateSelect from "@/components/loans/PayPeriodDateSelect";
 
 const selectClass =
   "flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring";
@@ -87,22 +88,14 @@ export default function IncomeSourceFields({ source, onChange, yearRecent, yearP
 
       {incomeType === "hourly" && (
         <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3">
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pay Period Start</Label>
-              <Input
-                type="date"
-                value={payPeriodStart}
-                onChange={(e) => update({ payPeriodStart: e.target.value })}
-              />
+              <PayPeriodDateSelect value={payPeriodStart} onChange={(v) => update({ payPeriodStart: v })} />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Pay Period End</Label>
-              <Input
-                type="date"
-                value={payPeriodEnd}
-                onChange={(e) => update({ payPeriodEnd: e.target.value })}
-              />
+              <PayPeriodDateSelect value={payPeriodEnd} onChange={(v) => update({ payPeriodEnd: v })} />
             </div>
           </div>
           {payFrequency && (
