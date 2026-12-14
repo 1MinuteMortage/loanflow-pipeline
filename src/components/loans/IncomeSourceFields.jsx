@@ -2,6 +2,7 @@ import React from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import PayPeriodDateSelect from "@/components/loans/PayPeriodDateSelect";
+import HourlyIncomeRequirementsDialog from "@/components/loans/HourlyIncomeRequirementsDialog";
 
 const selectClass =
   "flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring";
@@ -61,7 +62,15 @@ export const EMPTY_SOURCE = {
   hourlyRate: "",
 };
 
-export default function IncomeSourceFields({ source, onChange, yearRecent, yearPrior, title }) {
+export default function IncomeSourceFields({
+  source,
+  onChange,
+  yearRecent,
+  yearPrior,
+  title,
+  checklistLabels,
+  onAddChecklistItems,
+}) {
   const { incomeType, amountRecent, amountPrior, payPeriodStart, payPeriodEnd, hoursPerPayPeriod, hourlyRate } = source;
   const { payFrequency, annualIncome, calculatedIncome } = calculateSourceIncome(source);
 
@@ -131,6 +140,12 @@ export default function IncomeSourceFields({ source, onChange, yearRecent, yearP
               </div>
             </div>
           </div>
+          {onAddChecklistItems && (
+            <HourlyIncomeRequirementsDialog
+              existingLabels={checklistLabels || []}
+              onAdd={onAddChecklistItems}
+            />
+          )}
         </div>
       )}
 

@@ -9,6 +9,17 @@ export default function LoanOfficerSection({ form, setForm, saveField, loan }) {
   const [assetDialogOpen, setAssetDialogOpen] = useState(false);
   const calc = loan.income_calculation;
 
+  function handleAddChecklistItems(labels) {
+    const existing = loan.needed_items || [];
+    const have = new Set(existing.map((item) => item.label));
+    const additions = labels
+      .filter((label) => !have.has(label))
+      .map((label) => ({ label, completed: false, files: [] }));
+    if (additions.length === 0) return 0;
+    saveField({ needed_items: [...existing, ...additions] });
+    return additions.length;
+  }
+
   function handleConfirm(finalIncome, calculation) {
     setForm({ ...form, income: finalIncome });
     saveField({ income: finalIncome, income_calculation: calculation });
@@ -91,6 +102,8 @@ export default function LoanOfficerSection({ form, setForm, saveField, loan }) {
         loan={loan}
         existingCalculation={calc}
         onConfirm={handleConfirm}
+        checklistLabels={(loan.needed_items || []).map((item) => item.label)}
+        onAddChecklistItems={handleAddChecklistItems}
       />
 
     </div>

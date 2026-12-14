@@ -14,7 +14,15 @@ import IncomeSourceFields, { calculateSourceIncome, validateSource, EMPTY_SOURCE
 import { buildExplanationText, exportExplanationPdf } from "@/lib/income-calculator-utils";
 import { base44 } from "@/api/base44Client";
 
-export default function IncomeCalculatorModal({ open, onOpenChange, loan, existingCalculation, onConfirm }) {
+export default function IncomeCalculatorModal({
+  open,
+  onOpenChange,
+  loan,
+  existingCalculation,
+  onConfirm,
+  checklistLabels,
+  onAddChecklistItems,
+}) {
   const currentYear = new Date().getFullYear();
   const yearRecent = currentYear - 1;
   const yearPrior = currentYear - 2;
@@ -163,6 +171,8 @@ export default function IncomeCalculatorModal({ open, onOpenChange, loan, existi
             yearRecent={yearRecent}
             yearPrior={yearPrior}
             title="Primary Source of Income"
+            checklistLabels={checklistLabels}
+            onAddChecklistItems={onAddChecklistItems}
           />
 
           {hasSecondary && (
